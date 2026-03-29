@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./data/forgewatch.db"
 
     # Security
-    api_secret_key: str = "change-me-in-production"
+    api_secret_key: str = ""
 
     # Printer bootstrap (comma-separated Moonraker hostnames for auto-discovery)
     printer_hosts: str = ""
