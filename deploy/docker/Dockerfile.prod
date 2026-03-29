@@ -20,6 +20,8 @@ FROM python:3.12-slim AS production
 
 WORKDIR /app
 
+ENV PYTHONPATH=/app
+
 # Copy compiled packages from builder
 COPY --from=builder /install /usr/local
 

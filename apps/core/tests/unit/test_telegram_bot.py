@@ -42,6 +42,6 @@ async def test_send_alert_does_not_use_markdown_for_filenames_with_underscores()
     assert fake_bot.calls == [
         {
             "chat_id": 123,
-            "text": "⚠️ Print cancelled\nPrint cancelled on voron02: Retainer_Bracket_0.2mm_PLA.gcode.",
+            "text": "❌ Print cancelled\nPrint cancelled on voron02: Retainer_Bracket_0.2mm_PLA.gcode.",
         }
     ]

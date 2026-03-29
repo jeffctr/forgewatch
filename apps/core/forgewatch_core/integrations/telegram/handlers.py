@@ -18,8 +18,10 @@ from forgewatch_core.integrations.telegram.keyboards import (
 from sqlmodel import Session
 from sqlalchemy import Engine
 
+from forgewatch_core.persistence.repositories.alerts import AlertRepository
 from forgewatch_core.domain.printers.models import Printer
 from forgewatch_core.integrations.moonraker.webcam import fetch_snapshot
+from forgewatch_core.shared.enums import ConnectionState, KlippyState, PrintState
 
 if TYPE_CHECKING:
     from forgewatch_core.domain.printers.models import PrinterState
@@ -33,21 +35,52 @@ def _display_name(state) -> str:
     return state.printer_name or state.printer_id
 
 
+def _status_emoji(state) -> str:
+    if (
+        state.connection_state == ConnectionState.DISCONNECTED
+        or state.klippy_state in {KlippyState.ERROR, KlippyState.SHUTDOWN, KlippyState.DISCONNECTED}
+    ):
+        return "🔴"
+    if state.print_state == PrintState.PAUSED:
+        return "⏸️"
+    if state.print_state == PrintState.PRINTING:
+        return "🖨️"
+    if (
+        state.connection_state in {ConnectionState.CONNECTING, ConnectionState.RECONNECTING}
+        or state.klippy_state == KlippyState.STARTUP
+    ):
+        return "⚠️"
+    return "🟢"
+
+
 def _fmt_state(state) -> str:
     name = _display_name(state)
     lines = [
-        f"*{name}*",
+        f"{_status_emoji(state)} *{name}*",
         f"  Connection: `{state.connection_state}`",
         f"  Klippy: `{state.klippy_state}`",
         f"  Print: `{state.print_state}`",
     ]
     if state.current_file:
-        lines.append(f"  File: `{state.current_file}` ({state.progress:.0%})")
-    lines.append(
-        f"  Extruder: `{state.extruder_temp:.1f}°C` / `{state.extruder_target:.1f}°C`"
-    )
+        lines.append(f"  File: `{state.current_file}`")
+    if state.print_state == PrintState.PRINTING:
+        lines.append(f"  Progress: `{state.progress:.0%}`")
+    lines.append(f"  Extruder: `{state.extruder_temp:.1f}°C` / `{state.extruder_target:.1f}°C`")
     lines.append(f"  Bed: `{state.bed_temp:.1f}°C` / `{state.bed_target:.1f}°C`")
     return "\n".join(lines)
+
+
+def _fmt_status_summary(states: list, alert_count: int) -> str:
+    total = len(states)
+    printing = sum(1 for state in states if state.print_state == PrintState.PRINTING)
+    idle = total - printing
+    return f"Total: {total} | Printing: {printing} | Idle: {idle} | Alerts: {alert_count}"
+
+
+def _fmt_status_overview(states: list, alert_count: int) -> str:
+    summary = _fmt_status_summary(states, alert_count)
+    parts = [_fmt_state(state) for state in states]
+    return f"{summary}\n\n" + "\n\n".join(parts)
 
 
 class TelegramHandlers:
@@ -72,6 +105,10 @@ class TelegramHandlers:
     def _resolve(self, identifier: str) -> Optional["PrinterState"]:
         """Resolve a name or ID to a PrinterState."""
         return self._store.resolve(identifier)
+
+    def _active_alert_count(self) -> int:
+        with Session(self._engine) as session:
+            return len(AlertRepository(session).list_active())
 
     async def cmd_help(self, update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
         if not self._check_auth(update):
@@ -114,15 +151,20 @@ class TelegramHandlers:
                 return
             keyboard = printer_action_keyboard(state.printer_id)
             await update.message.reply_text(
-                _fmt_state(state), parse_mode="Markdown", reply_markup=keyboard
+                _fmt_state(state),
+                parse_mode="Markdown",
+                reply_markup=keyboard,
             )
         else:
             states = self._store.get_all()
             if not states:
                 await update.message.reply_text("No printers registered.")
                 return
-            parts = [_fmt_state(s) for s in states.values()]
-            await update.message.reply_text("\n\n".join(parts), parse_mode="Markdown")
+            state_list = list(states.values())
+            await update.message.reply_text(
+                _fmt_status_overview(state_list, self._active_alert_count()),
+                parse_mode="Markdown",
+            )
 
     async def cmd_pause(self, update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
         if not self._check_auth(update):
