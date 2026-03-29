@@ -1,0 +1,83 @@
+# ForgeWatch — production compose
+# Gunicorn workers, SQLite by default (set DATABASE_URL for Postgres).
+# Usage: docker compose -f deploy/docker/compose.prod.yml --project-directory . up -d
+#
+# Required env vars (set in root .env or shell):
+#   API_SECRET_KEY, TELEGRAM_BOT_TOKEN, TELEGRAM_ALLOWED_USER_IDS
+#   DATABASE_URL (defaults to SQLite if not set)
+
+services:
+
+  forgewatch-core:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.prod
+      args:
+        BUILDKIT_INLINE_CACHE: "1"
+    image: forgewatch-core:latest
+    container_name: forgewatch-core
+    env_file:
+      - ../../.env
+    environment:
+      REDIS_URL: redis://forgewatch-redis:6379/0
+      RELOAD: "false"
+      LOG_LEVEL: INFO
+    ports:
+      - "9092:9092"
+    volumes:
+      # SQLite data persistence (unused when DATABASE_URL points to Postgres)
+      - forgewatch-data:/app/data
+    depends_on:
+      forgewatch-redis:
+        condition: service_healthy
+    networks:
+      - forgewatch_prod
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://localhost:9092/api/v1/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 128M
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  forgewatch-redis:
+    image: redis:7-alpine
+    container_name: forgewatch-redis
+    volumes:
+      - forgewatch-redis-data:/data
+    networks:
+      - forgewatch_prod
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 128M
+        reservations:
+          cpus: "0.1"
+          memory: 32M
+
+volumes:
+  forgewatch-data:
+  forgewatch-redis-data:
+
+networks:
+  forgewatch_prod:
+    name: forgewatch_prod
+    driver: bridge

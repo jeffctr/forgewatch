@@ -1,0 +1,29 @@
+[Unit]
+Description=ForgeWatch Core — multi-printer monitoring service
+After=network.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=forgewatch
+Group=forgewatch
+WorkingDirectory=/opt/forgewatch/apps/core
+EnvironmentFile=/opt/forgewatch/.env
+ExecStart=/opt/forgewatch/venv/bin/uvicorn forgewatch_core.main:app \
+    --host 0.0.0.0 \
+    --port 9092 \
+    --workers 1
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=forgewatch-core
+
+# Security hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/opt/forgewatch/data
+
+[Install]
+WantedBy=multi-user.target

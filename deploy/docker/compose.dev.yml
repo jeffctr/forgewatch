@@ -1,0 +1,87 @@
+# ForgeWatch — development compose
+# Postgres + Redis + hot-reload source mounts.
+# Usage: docker compose -f deploy/docker/compose.dev.yml --project-directory . up
+#
+# Requires a root .env file with at minimum:
+#   TELEGRAM_BOT_TOKEN, TELEGRAM_ALLOWED_USER_IDS, API_SECRET_KEY
+
+services:
+
+  forgewatch-core:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.dev
+    container_name: forgewatch-core-dev
+    env_file:
+      - ../../.env
+    environment:
+      # Override DATABASE_URL to point at the dev Postgres container
+      DATABASE_URL: postgresql+psycopg2://forgewatch:forgewatch@forgewatch-postgres:5432/forgewatch
+      REDIS_URL: redis://forgewatch-redis:6379/0
+      PYTHONPATH: /app
+      RELOAD: "true"
+      LOG_LEVEL: DEBUG
+    ports:
+      - "9092:9092"
+    volumes:
+      # Hot-reload: mount source, alembic config, and migrations
+      - ../../apps/core/forgewatch_core:/app/forgewatch_core
+      - ../../apps/core/tests:/app/tests
+      - ../../apps/core/alembic:/app/alembic
+      - ../../apps/core/alembic.ini:/app/alembic.ini
+    depends_on:
+      forgewatch-postgres:
+        condition: service_healthy
+      forgewatch-redis:
+        condition: service_healthy
+    networks:
+      - forgewatch_dev
+    restart: unless-stopped
+    extra_hosts:
+      # Allows reaching printer.local / voron24.local via host DNS/mDNS
+      - "host.docker.internal:host-gateway"
+
+  forgewatch-postgres:
+    image: postgres:16-alpine
+    container_name: forgewatch-postgres-dev
+    environment:
+      POSTGRES_USER: forgewatch
+      POSTGRES_PASSWORD: forgewatch
+      POSTGRES_DB: forgewatch
+    ports:
+      - "5433:5432"   # 5433 on host to avoid clashing with a local Postgres
+    volumes:
+      - forgewatch-pg-dev-data:/var/lib/postgresql/data
+    networks:
+      - forgewatch_dev
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U forgewatch -d forgewatch"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  forgewatch-redis:
+    image: redis:7-alpine
+    container_name: forgewatch-redis-dev
+    ports:
+      - "6380:6379"   # 6380 on host to avoid clashing with a local Redis
+    volumes:
+      - forgewatch-redis-dev-data:/data
+    networks:
+      - forgewatch_dev
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  forgewatch-pg-dev-data:
+  forgewatch-redis-dev-data:
+
+networks:
+  forgewatch_dev:
+    name: forgewatch_dev
+    driver: bridge

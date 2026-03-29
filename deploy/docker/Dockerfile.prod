@@ -1,0 +1,56 @@
+# ForgeWatch Core — production image
+# Multi-stage build: compile deps in builder, copy to lean runtime.
+# Build context must be the repository root.
+
+# ── Stage 1: install dependencies ──────────────────────────────────────────
+FROM python:3.12-slim AS builder
+
+WORKDIR /build
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY apps/core/requirements.txt .
+RUN pip install --upgrade pip \
+ && pip install --no-cache-dir --prefix=/install -r requirements.txt
+
+# ── Stage 2: lean runtime image ────────────────────────────────────────────
+FROM python:3.12-slim AS production
+
+WORKDIR /app
+
+# Copy compiled packages from builder
+COPY --from=builder /install /usr/local
+
+# Copy application source
+COPY apps/core/forgewatch_core ./forgewatch_core
+
+# Copy Alembic configuration and migrations
+COPY apps/core/alembic.ini .
+COPY apps/core/alembic ./alembic
+
+# Copy entrypoint
+COPY deploy/docker/entrypoint.sh /entrypoint.sh
+
+# Create data directory for SQLite (ignored when using Postgres)
+RUN mkdir -p /app/data
+
+# Non-root user
+RUN useradd --create-home --shell /bin/bash appuser \
+ && chown -R appuser:appuser /app
+USER appuser
+
+EXPOSE 9092
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=20s --retries=3 \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:9092/api/v1/health')" || exit 1
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["gunicorn", "forgewatch_core.main:app", \
+     "-k", "uvicorn.workers.UvicornWorker", \
+     "--bind", "0.0.0.0:9092", \
+     "--workers", "2", \
+     "--forwarded-allow-ips", "*", \
+     "--access-logfile", "-", \
+     "--error-logfile", "-"]

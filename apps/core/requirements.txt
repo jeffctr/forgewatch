@@ -1,0 +1,16 @@
+fastapi>=0.115
+uvicorn[standard]>=0.32
+gunicorn>=23
+sqlmodel>=0.0.21
+alembic>=1.14
+httpx>=0.28
+Pillow>=11
+websockets>=14
+python-telegram-bot>=21
+apscheduler>=3.10
+pydantic-settings>=2.6
+python-dotenv>=1.0
+python-ulid>=3.0
+structlog>=24
+# Postgres driver (used when DATABASE_URL starts with postgresql://)
+psycopg2-binary>=2.9

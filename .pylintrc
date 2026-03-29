@@ -1,0 +1,43 @@
+[MAIN]
+ignore=tests,test
+ignore-patterns=conftest\.py,tests\.py
+extension-pkg-allow-list=pydantic
+
+disable=
+    missing-class-docstring,
+    missing-module-docstring,
+    missing-function-docstring,
+    too-few-public-methods,
+    too-many-arguments,
+    too-many-positional-arguments,
+    raise-missing-from,
+    unused-argument,
+    import-error,
+    no-name-in-module,
+    abstract-method,
+    cyclic-import,
+    function-redefined,
+    wrong-import-order,
+    wrong-import-position,
+    ungrouped-imports,
+    astroid-error,
+    trailing-whitespace,
+    no-else-return,
+    invalid-name,
+    redefined-outer-name,
+    import-outside-toplevel,
+    duplicate-code,
+    fixme,
+    logging-fstring-interpolation,
+    f-string-without-interpolation,
+    broad-exception-caught,
+    unnecessary-pass,
+    invalid-envvar-default,
+
+[FORMAT]
+max-line-length=150
+
+[DESIGN]
+max-parents=15
+max-attributes=12
+max-locals=20
