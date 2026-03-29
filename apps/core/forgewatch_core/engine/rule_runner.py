@@ -15,6 +15,7 @@ from forgewatch_core.engine.rules.connection_restored import ConnectionRestoredR
 from forgewatch_core.shared.enums import AlertType
 from forgewatch_core.engine.rules.klippy_error import KlippyErrorRule
 from forgewatch_core.engine.rules.print_cancelled import PrintCancelledRule
+from forgewatch_core.engine.rules.print_completed import PrintCompletedRule
 from forgewatch_core.engine.rules.print_paused import PrintPausedRule
 from forgewatch_core.engine.rules.print_started import PrintStartedRule
 from forgewatch_core.engine.rules.stalled_progress import StalledProgressRule
@@ -33,6 +34,7 @@ def build_default_rules(
         ConnectionRestoredRule(),
         KlippyErrorRule(),
         PrintStartedRule(),
+        PrintCompletedRule(),
         PrintPausedRule(),
         PrintCancelledRule(),
         StalledProgressRule(threshold_minutes=stalled_minutes),

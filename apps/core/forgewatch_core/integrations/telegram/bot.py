@@ -20,6 +20,7 @@ _ALERT_EMOJI = {
     AlertType.KLIPPY_ERROR: "🚨",
     AlertType.KLIPPY_SHUTDOWN: "⚫",
     AlertType.PRINT_STARTED: "✅",
+    AlertType.PRINT_COMPLETED: "🏁",
     AlertType.PRINT_PAUSED: "⚠️",
     AlertType.PRINT_CANCELLED: "❌",
     AlertType.STALLED_PROGRESS: "🚨",

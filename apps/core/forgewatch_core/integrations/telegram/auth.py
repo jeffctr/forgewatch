@@ -6,7 +6,7 @@ from telegram import Update
 def is_allowed(update: Update, allowed_ids: list[int]) -> bool:
     """Return True if the message sender is in the allowlist."""
     if not allowed_ids:
-        return True  # No allowlist configured — open access
+        return False
     user = update.effective_user
     if user is None:
         return False
