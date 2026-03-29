@@ -6,14 +6,27 @@ from forgewatch_core.shared.enums import AlertSeverity, AlertType, ConnectionSta
 
 
 class ConnectionRestoredRule(Rule):
+    def __init__(self) -> None:
+        self._last_connection_state: dict[str, str] = {}
+
     async def evaluate(self, state: PrinterState) -> Optional[RuleResult]:
-        if state.connection_state == ConnectionState.CONNECTED:
-            name = state.printer_name or state.printer_id
-            return RuleResult(
-                alert_type=AlertType.PRINTER_RECONNECTED,
-                severity=AlertSeverity.INFO,
-                title="Printer reconnected",
-                message=f"*{name}* is back online.",
-                fingerprint=f"{state.printer_id}:{AlertType.PRINTER_RECONNECTED}",
-            )
-        return None
+        previous_state = self._last_connection_state.get(state.printer_id)
+        self._last_connection_state[state.printer_id] = state.connection_state
+
+        if state.connection_state != ConnectionState.CONNECTED:
+            return None
+
+        if previous_state not in {
+            ConnectionState.DISCONNECTED,
+            ConnectionState.RECONNECTING,
+        }:
+            return None
+
+        name = state.printer_name or state.printer_id
+        return RuleResult(
+            alert_type=AlertType.PRINTER_RECONNECTED,
+            severity=AlertSeverity.INFO,
+            title="Printer reconnected",
+            message=f"*{name}* is back online.",
+            fingerprint=f"{state.printer_id}:{AlertType.PRINTER_RECONNECTED}",
+        )

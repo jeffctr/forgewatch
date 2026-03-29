@@ -34,6 +34,11 @@ services:
         condition: service_healthy
       forgewatch-redis:
         condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     networks:
       - forgewatch_dev
     restart: unless-stopped
@@ -52,6 +57,11 @@ services:
       - "5433:5432"   # 5433 on host to avoid clashing with a local Postgres
     volumes:
       - forgewatch-pg-dev-data:/var/lib/postgresql/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     networks:
       - forgewatch_dev
     restart: unless-stopped
@@ -68,6 +78,11 @@ services:
       - "6380:6379"   # 6380 on host to avoid clashing with a local Redis
     volumes:
       - forgewatch-redis-dev-data:/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     networks:
       - forgewatch_dev
     restart: unless-stopped
