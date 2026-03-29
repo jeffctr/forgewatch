@@ -3,7 +3,7 @@ from typing import Optional
 
 from sqlmodel import Field, SQLModel
 
-from forgewatch_core.shared.enums import CommandSource, CommandStatus
+from forgewatch_core.shared.enums import CommandStatus
 from forgewatch_core.shared.ids import new_id
 from forgewatch_core.shared.time import utc_now
 

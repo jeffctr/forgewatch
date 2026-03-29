@@ -3,7 +3,6 @@ ForgeWatch Core — FastAPI application factory.
 """
 
 from contextlib import asynccontextmanager
-from typing import Optional
 
 import structlog
 from fastapi import FastAPI

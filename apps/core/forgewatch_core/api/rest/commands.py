@@ -1,6 +1,5 @@
-from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request
 
 from forgewatch_core.domain.commands.schemas import CommandLogResponse, CommandRequest
 from forgewatch_core.shared.errors import CommandError, PrinterNotFoundError

@@ -4,7 +4,6 @@ from sqlmodel import Session, select
 
 from forgewatch_core.domain.commands.models import CommandLog
 from forgewatch_core.shared.enums import CommandStatus
-from forgewatch_core.shared.time import utc_now
 
 
 class CommandRepository:

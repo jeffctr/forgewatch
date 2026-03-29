@@ -4,12 +4,11 @@ Holds the latest known state per printer and applies incremental updates.
 """
 
 from copy import deepcopy
-from datetime import datetime
 from typing import Optional
 
 from forgewatch_core.domain.printers.models import PrinterState
 from forgewatch_core.integrations.moonraker.parser import PrinterStateUpdate
-from forgewatch_core.shared.enums import ConnectionState, KlippyState, PrintState
+from forgewatch_core.shared.enums import ConnectionState
 from forgewatch_core.shared.time import utc_now
 
 

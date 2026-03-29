@@ -6,7 +6,6 @@ Manages PTB Application lifecycle and sends outbound alert messages.
 from typing import Optional
 
 import structlog
-from telegram import Bot
 from telegram.ext import Application, CallbackQueryHandler, CommandHandler
 
 from forgewatch_core.domain.alerts.models import Alert

@@ -3,16 +3,13 @@ Runs all registered rules against a printer state snapshot
 and publishes resulting alerts via the event bus.
 """
 
-import json
-from typing import Optional
 
 import structlog
 
-from forgewatch_core.domain.alerts.models import Alert
 from forgewatch_core.domain.printers.models import PrinterState
 from forgewatch_core.engine.event_bus import EventBus, Topics
 from forgewatch_core.engine.notifications.dedupe import AlertDeduplicator
-from forgewatch_core.engine.rules.base import Rule, RuleResult
+from forgewatch_core.engine.rules.base import Rule
 from forgewatch_core.engine.rules.connection_lost import ConnectionLostRule
 from forgewatch_core.engine.rules.connection_restored import ConnectionRestoredRule
 from forgewatch_core.shared.enums import AlertType
@@ -22,8 +19,6 @@ from forgewatch_core.engine.rules.print_paused import PrintPausedRule
 from forgewatch_core.engine.rules.print_started import PrintStartedRule
 from forgewatch_core.engine.rules.stalled_progress import StalledProgressRule
 from forgewatch_core.engine.rules.temp_drift import TempDriftRule
-from forgewatch_core.shared.ids import new_id
-from forgewatch_core.shared.time import utc_now
 
 log = structlog.get_logger(__name__)
 

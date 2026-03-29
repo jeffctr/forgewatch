@@ -1,9 +1,9 @@
 from datetime import datetime
-from typing import Any, Optional
+from typing import Optional
 
 from sqlmodel import Field, SQLModel
 
-from forgewatch_core.shared.enums import AlertSeverity, AlertStatus, AlertType
+from forgewatch_core.shared.enums import AlertStatus
 from forgewatch_core.shared.ids import new_id
 from forgewatch_core.shared.time import utc_now
 

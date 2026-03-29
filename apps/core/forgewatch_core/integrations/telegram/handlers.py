@@ -15,7 +15,7 @@ from forgewatch_core.integrations.telegram.keyboards import (
     printer_action_keyboard,
 )
 
-from sqlmodel import Session, select
+from sqlmodel import Session
 from sqlalchemy import Engine
 
 from forgewatch_core.domain.printers.models import Printer

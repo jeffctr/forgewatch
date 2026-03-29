@@ -1,11 +1,9 @@
-import json
 from typing import Optional
 
 from sqlmodel import Session, select
 
 from forgewatch_core.domain.alerts.models import Alert
 from forgewatch_core.shared.enums import AlertStatus
-from forgewatch_core.shared.ids import new_id
 from forgewatch_core.shared.time import utc_now
 
 

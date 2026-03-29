@@ -1,6 +1,6 @@
 """Normalize raw Moonraker object updates into internal dataclasses."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Optional
 
 

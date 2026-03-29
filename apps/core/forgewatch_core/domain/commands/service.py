@@ -12,7 +12,6 @@ from sqlalchemy import Engine
 from forgewatch_core.domain.commands.models import CommandLog
 from forgewatch_core.domain.printers.service import PrinterStateStore
 from forgewatch_core.engine.event_bus import EventBus, Topics
-from forgewatch_core.integrations.moonraker.commands import MoonrakerCommandClient
 from forgewatch_core.persistence.repositories.commands import CommandRepository
 from forgewatch_core.shared.enums import CommandSource, CommandStatus, PrintState
 from forgewatch_core.shared.errors import (

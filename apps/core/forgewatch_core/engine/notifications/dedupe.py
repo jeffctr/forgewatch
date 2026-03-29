@@ -10,7 +10,6 @@ from typing import Optional
 from forgewatch_core.domain.alerts.models import Alert
 from forgewatch_core.engine.rules.base import RuleResult
 from forgewatch_core.shared.ids import new_id
-from forgewatch_core.shared.time import utc_now
 
 
 class AlertDeduplicator:

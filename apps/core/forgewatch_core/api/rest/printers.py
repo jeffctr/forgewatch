@@ -11,7 +11,6 @@ from forgewatch_core.domain.printers.schemas import (
     PrinterWithStateResponse,
 )
 from forgewatch_core.persistence.repositories.printers import PrinterRepository
-from forgewatch_core.shared.errors import PrinterNotFoundError
 
 router = APIRouter(prefix="/printers", tags=["printers"])
 
