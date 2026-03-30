@@ -2,21 +2,17 @@
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 
+from forgewatch_core.domain.printers.actions import available_actions
+
 
 def printer_action_keyboard(
-    printer_id: str, show_cancel: bool = True
+    printer_id: str, print_state=None
 ) -> InlineKeyboardMarkup:
-    """Quick actions for a printer status message."""
+    """Build a context-aware action keyboard for a printer status message."""
     buttons = [
-        InlineKeyboardButton("⏸ Pause", callback_data=f"pause:{printer_id}"),
-        InlineKeyboardButton("▶ Resume", callback_data=f"resume:{printer_id}"),
+        InlineKeyboardButton(label, callback_data=f"{action}:{printer_id}")
+        for label, action in available_actions(print_state)
     ]
-    if show_cancel:
-        buttons.append(
-            InlineKeyboardButton(
-                "⏹ Cancel", callback_data=f"cancel_confirm:{printer_id}"
-            )
-        )
     return InlineKeyboardMarkup([buttons])
 
 

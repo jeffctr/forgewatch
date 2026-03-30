@@ -149,7 +149,7 @@ class TelegramHandlers:
             if state is None:
                 await update.message.reply_text(f"Printer `{args[0]}` not found.")
                 return
-            keyboard = printer_action_keyboard(state.printer_id)
+            keyboard = printer_action_keyboard(state.printer_id, state.print_state)
             await update.message.reply_text(
                 _fmt_state(state),
                 parse_mode="Markdown",
@@ -161,10 +161,15 @@ class TelegramHandlers:
                 await update.message.reply_text("No printers registered.")
                 return
             state_list = list(states.values())
-            await update.message.reply_text(
-                _fmt_status_overview(state_list, self._active_alert_count()),
-                parse_mode="Markdown",
-            )
+            summary = _fmt_status_summary(state_list, self._active_alert_count())
+            await update.message.reply_text(summary)
+            for state in state_list:
+                keyboard = printer_action_keyboard(state.printer_id, state.print_state)
+                await update.message.reply_text(
+                    _fmt_state(state),
+                    parse_mode="Markdown",
+                    reply_markup=keyboard,
+                )
 
     async def cmd_pause(self, update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
         if not self._check_auth(update):
@@ -186,8 +191,9 @@ class TelegramHandlers:
                 requested_by=get_user_label(update),
             )
             await update.message.reply_text(
-                f"Pause command sent to *{_display_name(state)}*.",
+                f"⏸ Pause command sent to *{_display_name(state)}*.",
                 parse_mode="Markdown",
+                reply_markup=printer_action_keyboard(state.printer_id, state.print_state),
             )
         except Exception as exc:
             await update.message.reply_text(f"Error: {exc}")
@@ -212,8 +218,9 @@ class TelegramHandlers:
                 requested_by=get_user_label(update),
             )
             await update.message.reply_text(
-                f"Resume command sent to *{_display_name(state)}*.",
+                f"▶ Resume command sent to *{_display_name(state)}*.",
                 parse_mode="Markdown",
+                reply_markup=printer_action_keyboard(state.printer_id, state.print_state),
             )
         except Exception as exc:
             await update.message.reply_text(f"Error: {exc}")
@@ -271,7 +278,10 @@ class TelegramHandlers:
             )
             return
         await update.message.reply_photo(
-            photo=image, caption=f"*{_display_name(state)}*", parse_mode="Markdown"
+            photo=image,
+            caption=f"*{_display_name(state)}*",
+            parse_mode="Markdown",
+            reply_markup=printer_action_keyboard(state.printer_id, state.print_state),
         )
 
     async def callback_query(
@@ -294,16 +304,21 @@ class TelegramHandlers:
         state = self._store.get(printer_id)
         name = _display_name(state) if state else printer_id
 
+        def _keyboard():
+            return printer_action_keyboard(printer_id, state.print_state if state else None)
+
         try:
             if action == "pause":
                 await self._commands.pause(printer_id, CommandSource.TELEGRAM, user)
+                state = self._store.get(printer_id)
                 await query.edit_message_text(
-                    f"Paused *{name}*.", parse_mode="Markdown"
+                    f"⏸ Paused *{name}*.", parse_mode="Markdown", reply_markup=_keyboard()
                 )
             elif action == "resume":
                 await self._commands.resume(printer_id, CommandSource.TELEGRAM, user)
+                state = self._store.get(printer_id)
                 await query.edit_message_text(
-                    f"Resumed *{name}*.", parse_mode="Markdown"
+                    f"▶ Resumed *{name}*.", parse_mode="Markdown", reply_markup=_keyboard()
                 )
             elif action == "cancel_confirm":
                 await query.edit_message_reply_markup(
@@ -311,10 +326,45 @@ class TelegramHandlers:
                 )
             elif action == "cancel":
                 await self._commands.cancel(printer_id, CommandSource.TELEGRAM, user)
+                state = self._store.get(printer_id)
                 await query.edit_message_text(
-                    f"Cancelled print on *{name}*.", parse_mode="Markdown"
+                    f"⏹ Cancelled print on *{name}*.", parse_mode="Markdown", reply_markup=_keyboard()
                 )
             elif action == "noop":
-                await query.edit_message_text("Action cancelled.")
+                state = self._store.get(printer_id)
+                if state:
+                    await query.edit_message_text(
+                        _fmt_state(state), parse_mode="Markdown", reply_markup=_keyboard()
+                    )
+                else:
+                    await query.edit_message_text("Action cancelled.")
+            elif action == "status":
+                state = self._store.get(printer_id)
+                if state is None:
+                    await query.answer("Printer not found.", show_alert=True)
+                    return
+                await query.message.reply_text(
+                    _fmt_state(state), parse_mode="Markdown", reply_markup=_keyboard()
+                )
+            elif action == "snapshot":
+                with Session(self._engine) as session:
+                    printer = session.get(Printer, printer_id)
+                if printer is None:
+                    await query.answer("Printer not found in database.", show_alert=True)
+                    return
+                image = await fetch_snapshot(
+                    snapshot_url=printer.webcam_snapshot_url,
+                    moonraker_url=printer.moonraker_url,
+                    api_token=printer.api_token,
+                )
+                if image is None:
+                    await query.answer("Could not fetch snapshot.", show_alert=True)
+                    return
+                await query.message.reply_photo(
+                    photo=image,
+                    caption=f"*{name}*",
+                    parse_mode="Markdown",
+                    reply_markup=_keyboard(),
+                )
         except Exception as exc:
             await query.edit_message_text(f"Error: {exc}")
